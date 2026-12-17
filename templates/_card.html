@@ -1,0 +1,12 @@
+<a class="card" href="/product/{{ p.id }}">
+  {% if p.is_hit %}<span class="badge">ХИТ</span>{% endif %}
+  <div class="im"><img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy"></div>
+  <div class="b">
+    <h3>{{ p.name }}</h3>
+    <p>{{ p.description }}</p>
+    <div class="row">
+      <span class="price">{% if p.category.slug != 'gifts' %}от {% endif %}{{ p.price | money }}</span>
+      <span class="btn sm dark">Выбрать</span>
+    </div>
+  </div>
+</a>

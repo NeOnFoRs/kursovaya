@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero">
+  <div>
+    <h1>Чай, кофе<br>и сладости</h1>
+    <p>Напиток можно собрать под себя: объём, сахар, сироп, молоко и добавки.</p><br>
+    <a class="btn" href="/catalog">Перейти в каталог</a>
+    <a class="btn ghost" href="#promo">Акции</a>
+  </div>
+</div>
+
+<section>
+  <h2>Категории</h2>
+  <div class="cats">
+    {% for c in categories %}
+    <a class="cat" href="/catalog?cat={{ c.slug }}"><div class="e">{{ c.icon }}</div><h3>{{ c.name }}</h3><p>{{ c.description }}</p></a>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Хиты продаж</h2>
+  <div class="grid">{% for p in hits %}{% include "_card.html" %}{% endfor %}</div>
+</section>
+
+<section id="promo">
+  <h2>Акции</h2>
+  <div class="promo">
+    <div class="pr p1"><h3>Скидка {{ discount_percent }}%</h3><p>На заказ от {{ discount_from | money }}, считается автоматически</p></div>
+    <div class="pr p2"><h3>Бесплатная доставка</h3><p>При заказе от {{ free_from | money }}</p></div>
+    <div class="pr p3"><h3>Подарочные наборы</h3><p>Можно добавить открытку с подписью</p></div>
+  </div>
+</section>
+
+<section id="about" class="about">
+  <img src="/static/img/3.jpg" alt="">
+  <div>
+    <h2>О нас</h2>
+    <p>Небольшая лавка, где продают чай, кофе и десерты. Напитки готовятся под заказ, а листовой чай и кофе в зёрнах можно купить домой на развес.</p>
+  </div>
+</section>
+{% endblock %}

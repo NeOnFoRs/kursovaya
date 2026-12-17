@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Заказы · Админка{% endblock %}
+{% block content %}
+{% with active='orders' %}{% include "_admin_nav.html" %}{% endwith %}
+<div class="panel">
+  {% if orders %}
+  <table>
+    <tr><th>№</th><th>Дата</th><th>Клиент</th><th>Состав</th><th>Сумма</th><th>Статус</th></tr>
+    {% for o in orders %}
+    <tr>
+      <td><a class="btn sm dark" href="/orders/{{ o.id }}">№{{ o.id }}</a></td>
+      <td class="small">{{ o.created_at.strftime("%d.%m.%Y %H:%M") }}</td>
+      <td>{{ o.customer_name }}<span class="sub">{{ o.phone }}</span><span class="sub">{{ "Доставка: " ~ o.address if o.delivery else "Самовывоз" }}</span>{% if o.comment %}<span class="sub">💬 {{ o.comment }}</span>{% endif %}</td>
+      <td class="small">{% for it in o.items %}{{ it.product_name }} × {{ it.quantity }}<span class="sub">{{ it.options }}</span>{% endfor %}</td>
+      <td><b>{{ o.total | money }}</b></td>
+      <td>
+        <form method="post" action="/admin/orders/{{ o.id }}">
+          <select name="status" onchange="this.form.submit()" style="margin:0">
+            {% for s in statuses %}<option {% if s == o.status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Заказов пока нет</p>
+  {% endif %}
+</div>
+{% endblock %}

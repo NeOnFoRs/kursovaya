@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Товары · Админка{% endblock %}
+{% block content %}
+{% with active='products' %}{% include "_admin_nav.html" %}{% endwith %}
+<div class="panel" style="margin-bottom:20px">
+  <form method="post" action="/admin/prices" class="inl" onsubmit="return confirm('Пересчитать цены?')">
+    <b>Изменить цены на</b>
+    <input type="number" name="percent" step="0.1" placeholder="%" required> %
+    <select name="category_id">
+      <option value="0">Все категории</option>
+      {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+    </select>
+    <button class="btn sm dark">Применить</button>
+  </form>
+  <p style="color:var(--muted);margin:10px 0 0;font-size:14px">10 - поднять на 10%, -15 - снизить на 15%</p>
+</div>
+<div class="panel">
+  <table>
+    <tr><th></th><th>Название</th><th>Категория</th><th>Цена</th><th>Хит</th><th>В продаже</th><th></th></tr>
+    {% for p in products %}
+    <tr>
+      <td><img src="{{ p.image }}"></td>
+      <td><b>{{ p.name }}</b></td>
+      <td>{{ p.category.name }}</td>
+      <td><form method="post" action="/admin/product/{{ p.id }}/price" class="inl"><input type="number" name="price" value="{{ p.price }}" min="1" required><button class="btn sm dark">OK</button></form></td>
+      <td>{{ "да" if p.is_hit else "" }}</td>
+      <td>{{ "да" if p.is_active else "нет" }}</td>
+      <td style="white-space:nowrap">
+        <a class="btn sm dark" href="/admin/product/{{ p.id }}">Изменить</a>
+        {% if p.is_active %}
+        <form method="post" action="/admin/product/{{ p.id }}/delete" style="display:inline"><button class="x">✕</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

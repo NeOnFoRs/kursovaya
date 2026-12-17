@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Корзина · Чайная лавка{% endblock %}
+{% macro qbtn(id, d, s) %}<form method="post" action="/cart/update" style="display:inline"><input type="hidden" name="item_id" value="{{ id }}"><input type="hidden" name="delta" value="{{ d }}"><button class="x" style="color:var(--brand)">{{ s }}</button></form>{% endmacro %}
+{% block content %}
+{% if not items %}
+<section class="panel" style="text-align:center;margin-top:40px">
+  <h2>Корзина пуста ☕</h2><p class="muted">Выберите что-нибудь в каталоге</p><br>
+  <a class="btn" href="/catalog">В каталог</a>
+</section>
+{% else %}
+<section>
+  <h2>Корзина</h2>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <div class="prod" style="grid-template-columns:1.6fr 1fr;margin:0">
+    <div class="panel">
+      <table>
+        <tr><th></th><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th><th></th></tr>
+        {% for it in items %}
+        <tr>
+          <td><img src="{{ it.product.image }}"></td>
+          <td><b>{{ it.product.name }}</b><div class="opts">{{ it.options or "без опций" }}</div></td>
+          <td>{{ it.unit_price | money }}</td>
+          <td style="white-space:nowrap">{{ qbtn(it.id, -1, "−") }} <b>{{ it.quantity }}</b> {{ qbtn(it.id, 1, "+") }}</td>
+          <td><b>{{ (it.unit_price * it.quantity) | money }}</b></td>
+          <td>{{ qbtn(it.id, 0, "✕") }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% if not discount %}<p class="muted">До скидки {{ discount_percent }}% осталось {{ (discount_from - subtotal) | money }}</p>{% endif %}
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Оформление</h3>
+      <form method="post" action="/checkout" id="co">
+        <input type="text" name="customer_name" placeholder="Ваше имя" value="{{ user.name }}" required>
+        <input type="tel" name="phone" placeholder="Телефон" required>
+        <div class="chips">
+          <input type="radio" name="delivery" id="d0" value="0" checked><label for="d0">Самовывоз</label>
+          <input type="radio" name="delivery" id="d1" value="1"><label for="d1">Доставка <small>{{ delivery_cost | money if delivery_cost else "бесплатно" }}</small></label>
+        </div>
+        <input type="text" name="address" placeholder="Адрес (для доставки)">
+        <textarea name="comment" rows="2" placeholder="Комментарий"></textarea>
+        <div class="sum">
+          <div><span>Товары</span><span>{{ subtotal | money }}</span></div>
+          {% if discount %}<div class="green"><span>Скидка {{ discount_percent }}%</span><span>−{{ discount | money }}</span></div>{% endif %}
+          <div id="dl" style="display:none"><span>Доставка</span><span>{{ delivery_cost | money if delivery_cost else "бесплатно" }}</span></div>
+          <div class="total"><span>Итого</span><span id="tt"></span></div>
+        </div><br>
+        <button class="btn" style="width:100%">Оформить заказ</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if items %}
+<script>
+const co = document.getElementById('co');
+function upd() {
+  const d = co.delivery.value == '1';
+  document.getElementById('dl').style.display = d ? 'flex' : 'none';
+  document.getElementById('tt').textContent = ({{ total }} + (d ? {{ delivery_cost }} : 0)).toLocaleString('ru') + ' ₸';
+}
+co.addEventListener('change', upd);
+upd();
+</script>
+{% endif %}
+{% endblock %}

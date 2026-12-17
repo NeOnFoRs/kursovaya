@@ -1,0 +1,7 @@
+<div class="admin-nav">
+  <a class="btn sm{% if active == 'products' %} dark{% endif %}" href="/admin">Товары</a>
+  <a class="btn sm{% if active == 'categories' %} dark{% endif %}" href="/admin/categories">Категории</a>
+  <a class="btn sm{% if active == 'orders' %} dark{% endif %}" href="/admin/orders">Заказы</a>
+  <a class="btn sm{% if active == 'users' %} dark{% endif %}" href="/admin/users">Админы</a>
+  {% if active == 'products' %}<a class="btn sm" href="/admin/product/0">+ Добавить товар</a>{% endif %}
+</div>

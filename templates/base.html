@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Чайная лавка{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a class="logo" href="/">🍃 Чайная лавка</a>
+    <a class="l" href="/catalog">Каталог</a>
+    <a class="l" href="/#promo">Акции</a>
+    <a class="l" href="/#about">О нас</a>
+    {% if user %}
+      {% if user.is_admin %}<a class="l" href="/admin">Админка</a>{% endif %}
+      <a class="l" href="/account">{{ user.name }}</a>
+      <a class="l" href="/logout">Выйти</a>
+    {% else %}
+      <a class="l" href="/login">Войти</a>
+    {% endif %}
+    <a class="cartbtn" href="/cart">Корзина<b>{{ cart_count }}</b></a>
+  </div>
+</header>
+<div class="wrap">
+{% block content %}{% endblock %}
+</div>
+<footer id="contacts">
+  <div class="wrap">
+    <div><h3>🍃 Чайная лавка</h3><p>Чай, кофе и сладости.<br>Ежедневно с 8:00 до 22:00</p></div>
+    <div><h3>Покупателям</h3><a href="/catalog">Каталог</a><a href="/#promo">Акции</a><a href="/cart">Корзина</a></div>
+    <div><h3>Контакты</h3><a>+7 (700) 000-00-00</a><a>info@tea-shop.kz</a><a>г. Кокшетау</a></div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Категории · Админка{% endblock %}
+{% block content %}
+{% with active='categories' %}{% include "_admin_nav.html" %}{% endwith %}
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="panel">
+  <table class="edit">
+    <tr><th>Иконка</th><th>Название</th><th>Slug</th><th>Описание</th><th>Товаров</th><th></th></tr>
+    {% for c in cats %}
+    <tr>
+      <td><input type="text" name="icon" value="{{ c.icon }}" form="cat{{ c.id }}" maxlength="10" class="ico"></td>
+      <td><input type="text" name="name" value="{{ c.name }}" form="cat{{ c.id }}" required></td>
+      <td><input type="text" name="slug" value="{{ c.slug }}" form="cat{{ c.id }}" required></td>
+      <td><input type="text" name="description" value="{{ c.description }}" form="cat{{ c.id }}" maxlength="255"></td>
+      <td>{{ counts[c.id] }}</td>
+      <td style="white-space:nowrap">
+        <form id="cat{{ c.id }}" method="post" action="/admin/category/{{ c.id }}" style="display:inline"><button class="btn sm dark">Сохранить</button></form>
+        {% if not counts[c.id] %}
+        <form method="post" action="/admin/category/{{ c.id }}/delete" style="display:inline" onsubmit="return confirm('Удалить категорию?')"><button class="x">✕</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    <tr>
+      <td><input type="text" name="icon" form="cat0" maxlength="10" class="ico" placeholder="🍵"></td>
+      <td><input type="text" name="name" form="cat0" placeholder="Новая категория" required></td>
+      <td><input type="text" name="slug" form="cat0" placeholder="slug" required></td>
+      <td><input type="text" name="description" form="cat0" maxlength="255"></td>
+      <td></td>
+      <td><form id="cat0" method="post" action="/admin/category/0" style="display:inline"><button class="btn sm">+ Добавить</button></form></td>
+    </tr>
+  </table>
+  <p style="color:var(--muted);margin:14px 0 0;font-size:14px">Slug - латиница, цифры, "-" и "_". Удалить можно только пустую категорию.</p>
+</div>
+{% endblock %}

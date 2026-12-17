@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Админы · Админка{% endblock %}
+{% block content %}
+{% with active='users' %}{% include "_admin_nav.html" %}{% endwith %}
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="panel" style="margin-bottom:20px">
+  <h3 style="margin-top:0">Добавить админа</h3>
+  <form method="post" action="/admin/users/add" class="inl">
+    <input type="text" name="name" placeholder="Имя">
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Пароль">
+    <button class="btn sm dark">Добавить</button>
+  </form>
+  <p style="color:var(--muted);margin:10px 0 0;font-size:14px">Если email уже зарегистрирован - пользователь просто получит права админа, имя и пароль не нужны.</p>
+</div>
+<div class="panel">
+  <table>
+    <tr><th>Имя</th><th>Email</th><th>Роль</th><th>Регистрация</th><th></th></tr>
+    {% for u in users %}
+    <tr>
+      <td><b>{{ u.name }}</b></td>
+      <td>{{ u.email }}</td>
+      <td>{{ "Админ" if u.is_admin else "Покупатель" }}</td>
+      <td class="small">{{ u.created_at.strftime("%d.%m.%Y") }}</td>
+      <td>
+        {% if u.id == user.id %}<span class="small">это вы</span>
+        {% else %}
+        <form method="post" action="/admin/users/{{ u.id }}/toggle" style="display:inline">
+          <button class="btn sm{% if not u.is_admin %} dark{% endif %}">{{ "Снять админа" if u.is_admin else "Сделать админом" }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

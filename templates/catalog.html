@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Каталог · Чайная лавка{% endblock %}
+{% block content %}
+<section>
+  <h2>{{ current.name if current else "Каталог" }}</h2>
+  <form class="search" method="get" action="/catalog">
+    {% if current %}<input type="hidden" name="cat" value="{{ current.slug }}">{% endif %}
+    <input type="text" name="q" value="{{ q }}" placeholder="Поиск по названию">
+    <button class="btn sm dark">Найти</button>
+  </form>
+  <div class="tabs">
+    <a href="/catalog" class="{{ 'on' if not current }}">Все</a>
+    {% for c in categories %}
+    <a href="/catalog?cat={{ c.slug }}" class="{{ 'on' if current and current.id == c.id }}">{{ c.icon }} {{ c.name }}</a>
+    {% endfor %}
+  </div>
+  {% if products %}
+  <div class="grid">{% for p in products %}{% include "_card.html" %}{% endfor %}</div>
+  {% else %}
+  <p class="muted">Ничего не найдено</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Заказ оформлен · Чайная лавка{% endblock %}
+{% block content %}
+<section class="panel" style="text-align:center;margin-top:40px">
+  <div style="font-size:60px">🎉</div>
+  <h2>Спасибо, {{ order.customer_name }}!</h2>
+  <p>Заказ <b>№{{ order.id }}</b> на сумму <b>{{ order.total | money }}</b> принят.</p>
+  <p class="muted">{{ "Доставка по адресу: " ~ order.address if order.delivery else "Самовывоз" }}</p><br>
+  <a class="btn" href="/orders/{{ order.id }}">Подробнее о заказе</a>
+  <a class="btn dark" href="/account">Мои заказы</a>
+  <a class="btn dark" href="/catalog">Продолжить покупки</a>
+</section>
+{% endblock %}

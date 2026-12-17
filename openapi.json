@@ -1,0 +1,1716 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Чайная лавка API",
+    "description": "\nREST API интернет-магазина \"Чайная лавка\": чай, кофе, сладости, развесной чай и подарочные наборы.\n\n## Авторизация\nСессионная, через cookie `session` (HttpOnly). Cookie выдаётся при `POST /api/auth/register` и `POST /api/auth/login`\nи дальше отправляется браузером автоматически. В Swagger UI достаточно один раз выполнить логин.\n\nУровни доступа:\n* **Гость** - каталог и категории\n* **Покупатель** - корзина, оформление заказа, свои заказы\n* **Администратор** - товары и статусы заказов (тестовый аккаунт `admin@shop.kz` / `admin123`)\n\n## Цены\nВсе суммы в тенге, целые числа.\n* Скидка 10% при сумме корзины от 7 000 ₸\n* Доставка 700 ₸, бесплатно от 10 000 ₸\n\n## Ошибки\nФормат: `{\"detail\": \"текст ошибки\"}`. Ошибки валидации (422) - стандартный формат FastAPI.\n",
+    "contact": {
+      "name": "Чайная лавка",
+      "email": "info@tea-shop.kz"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/categories": {
+      "get": {
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Список категорий",
+        "description": "Все категории каталога: чай, кофе, сладости и т.д. `slug` используется для фильтра товаров.",
+        "operationId": "list_categories_api_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Categories Api Categories Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Список товаров",
+        "description": "Товары, которые сейчас в продаже. Скрытые товары (`is_active=false`) не возвращаются.",
+        "operationId": "list_products_api_products_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "slug категории, например `tea` или `coffee`",
+              "title": "Category"
+            },
+            "description": "slug категории, например `tea` или `coffee`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOut"
+                  },
+                  "title": "Response List Products Api Products Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Товары (админ)"
+        ],
+        "summary": "Создать товар",
+        "description": "Добавляет новый товар в каталог. `category_id` должен ссылаться на существующую категорию.",
+        "operationId": "create_product_api_products_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка в данных запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав, нужен администратор",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{product_id}": {
+      "get": {
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Товар по ID",
+        "description": "Карточка одного товара.",
+        "operationId": "get_product_api_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Товары (админ)"
+        ],
+        "summary": "Изменить товар",
+        "description": "Частичное обновление: меняются только переданные поля. Например, только цена.",
+        "operationId": "update_product_api_products__product_id__patch",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав, нужен администратор",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Товары (админ)"
+        ],
+        "summary": "Снять товар с продажи",
+        "description": "Мягкое удаление: товар получает `is_active=false` и пропадает из каталога, старые заказы с ним сохраняются.",
+        "operationId": "delete_product_api_products__product_id__delete",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав, нужен администратор",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Авторизация"
+        ],
+        "summary": "Регистрация",
+        "description": "Создаёт покупателя и сразу выполняет вход: в ответе ставится cookie `session`.",
+        "operationId": "register_api_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRegister"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка в данных запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Авторизация"
+        ],
+        "summary": "Вход",
+        "description": "Проверяет email и пароль, ставит cookie `session`. После этого доступны корзина и заказы.",
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Неверный email или пароль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Авторизация"
+        ],
+        "summary": "Текущий пользователь",
+        "description": "Данные пользователя по cookie `session`.",
+        "operationId": "me_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart": {
+      "get": {
+        "tags": [
+          "Корзина"
+        ],
+        "summary": "Получить корзину",
+        "description": "Позиции корзины и суммы. Скидка 10% применяется от 7 000 ₸, доставка в `total` не входит.",
+        "operationId": "read_cart_api_cart_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Корзина"
+        ],
+        "summary": "Добавить в корзину",
+        "description": "Добавляет товар с опциями. Цена за единицу считается на сервере: базовая цена + надбавки за опции\n(для развесного чая - множитель по весу). Одинаковый товар с одинаковыми опциями объединяется в одну позицию.\nВозвращает всю корзину.",
+        "operationId": "add_cart_api_cart_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart/{item_id}": {
+      "delete": {
+        "tags": [
+          "Корзина"
+        ],
+        "summary": "Удалить позицию",
+        "description": "Удаляет позицию из корзины по её `id` (не по ID товара). Возвращает обновлённую корзину.",
+        "operationId": "remove_cart_api_cart__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "tags": [
+          "Заказы"
+        ],
+        "summary": "Список заказов",
+        "description": "Покупатель видит только свои заказы, администратор - все. Новые сверху.",
+        "operationId": "my_orders_api_orders_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Orders Api Orders Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Заказы"
+        ],
+        "summary": "Оформить заказ",
+        "description": "Создаёт заказ из текущей корзины и очищает её. Заказ получает статус \"Новый\".\n\n* 400 \"Корзина пуста\" - нечего заказывать\n* 400 \"Укажите адрес доставки\" - `delivery=true` без `address`\n\nДоставка 700 ₸, бесплатно от 10 000 ₸.",
+        "operationId": "make_order_api_orders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка в данных запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{order_id}": {
+      "patch": {
+        "tags": [
+          "Заказы"
+        ],
+        "summary": "Сменить статус заказа",
+        "description": "Только администратор. Допустимые статусы: Новый, Готовится, Выдан, Отменён.",
+        "operationId": "set_status_api_orders__order_id__patch",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderStatusUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход в аккаунт (нет cookie session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав, нужен администратор",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CartAdd": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id",
+            "description": "ID товара",
+            "examples": [
+              5
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "description": "Количество, от 1 до 50",
+            "default": 1,
+            "examples": [
+              2
+            ]
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Options",
+            "description": "Выбранные опции. Ключ - код группы опций (size, sugar, syrup, milk, weight, extra), значение - индекс варианта, для extra - список индексов. Набор групп зависит от категории.",
+            "default": {},
+            "examples": [
+              {
+                "extra": [
+                  0,
+                  3
+                ],
+                "milk": 2,
+                "size": 1
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "CartAdd"
+      },
+      "CartItemOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "ID позиции в корзине",
+            "examples": [
+              12
+            ]
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id",
+            "description": "ID товара",
+            "examples": [
+              5
+            ]
+          },
+          "options": {
+            "type": "string",
+            "title": "Options",
+            "description": "Опции текстом",
+            "examples": [
+              "350 мл, Овсяное, Доп. шот эспрессо"
+            ]
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price",
+            "description": "Цена за единицу с учётом опций, ₸",
+            "examples": [
+              1150
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "Количество",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "options",
+          "unit_price",
+          "quantity"
+        ],
+        "title": "CartItemOut"
+      },
+      "CartOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemOut"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Позиции корзины"
+          },
+          "subtotal": {
+            "type": "integer",
+            "title": "Subtotal",
+            "description": "Сумма без скидки, ₸",
+            "examples": [
+              2300
+            ]
+          },
+          "discount": {
+            "type": "integer",
+            "title": "Discount",
+            "description": "Скидка, ₸ (10% от 7 000 ₸)",
+            "examples": [
+              0
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Итого без доставки, ₸",
+            "examples": [
+              2300
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "subtotal",
+          "discount",
+          "total"
+        ],
+        "title": "CartOut"
+      },
+      "CategoryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "ID категории",
+            "examples": [
+              1
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "Код категории для фильтра в URL",
+            "examples": [
+              "tea"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Название",
+            "examples": [
+              "Чай"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Короткое описание",
+            "examples": [
+              "Горячий чай на любой вкус"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon",
+            "description": "Эмодзи-иконка",
+            "examples": [
+              "🍵"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "icon"
+        ],
+        "title": "CategoryOut"
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Текст ошибки",
+            "examples": [
+              "Товар не найден"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "OrderCreate": {
+        "properties": {
+          "customer_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Customer Name",
+            "description": "Имя получателя",
+            "examples": [
+              "Айгерим"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 5,
+            "title": "Phone",
+            "description": "Телефон",
+            "examples": [
+              "+7 700 123 45 67"
+            ]
+          },
+          "delivery": {
+            "type": "boolean",
+            "title": "Delivery",
+            "description": "true - доставка, false - самовывоз",
+            "default": false
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "Адрес доставки, обязателен при delivery=true",
+            "default": "",
+            "examples": [
+              "ул. Абая 10, кв. 5"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment",
+            "description": "Комментарий к заказу",
+            "default": "",
+            "examples": [
+              "Позвонить за 10 минут"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_name",
+          "phone"
+        ],
+        "title": "OrderCreate"
+      },
+      "OrderItemOut": {
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "title": "Product Name",
+            "description": "Название товара на момент заказа",
+            "examples": [
+              "Эспрессо"
+            ]
+          },
+          "options": {
+            "type": "string",
+            "title": "Options",
+            "description": "Опции текстом",
+            "examples": [
+              "250 мл, Обычное молоко"
+            ]
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price",
+            "description": "Цена за единицу, ₸",
+            "examples": [
+              750
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "Количество",
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_name",
+          "options",
+          "unit_price",
+          "quantity"
+        ],
+        "title": "OrderItemOut"
+      },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Номер заказа",
+            "examples": [
+              1
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Дата и время оформления"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Статус: Новый, Готовится, Выдан, Отменён",
+            "examples": [
+              "Новый"
+            ]
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name",
+            "description": "Имя получателя"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "description": "Телефон"
+          },
+          "delivery": {
+            "type": "boolean",
+            "title": "Delivery",
+            "description": "Доставка или самовывоз"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "Адрес доставки"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment",
+            "description": "Комментарий к заказу",
+            "default": ""
+          },
+          "subtotal": {
+            "type": "integer",
+            "title": "Subtotal",
+            "description": "Сумма товаров, ₸",
+            "examples": [
+              750
+            ]
+          },
+          "discount": {
+            "type": "integer",
+            "title": "Discount",
+            "description": "Скидка, ₸",
+            "examples": [
+              0
+            ]
+          },
+          "delivery_cost": {
+            "type": "integer",
+            "title": "Delivery Cost",
+            "description": "Стоимость доставки, ₸",
+            "examples": [
+              0
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Итого к оплате, ₸",
+            "examples": [
+              750
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Состав заказа"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "status",
+          "customer_name",
+          "phone",
+          "delivery",
+          "address",
+          "subtotal",
+          "discount",
+          "delivery_cost",
+          "total",
+          "items"
+        ],
+        "title": "OrderOut"
+      },
+      "OrderStatusUpdate": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "pattern": "^(Новый|Готовится|Выдан|Отменён)$",
+            "title": "Status",
+            "description": "Новый статус заказа",
+            "examples": [
+              "Готовится"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "OrderStatusUpdate"
+      },
+      "ProductCreate": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id",
+            "description": "ID категории",
+            "examples": [
+              1
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 2,
+            "title": "Name",
+            "description": "Название товара",
+            "examples": [
+              "Эспрессо"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Описание товара",
+            "default": "",
+            "examples": [
+              "Крепкий кофе из свежей обжарки"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Price",
+            "description": "Базовая цена, ₸",
+            "examples": [
+              600
+            ]
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "Путь к картинке",
+            "default": "",
+            "examples": [
+              "/static/img/1.jpg"
+            ]
+          },
+          "is_hit": {
+            "type": "boolean",
+            "title": "Is Hit",
+            "description": "Показывать в блоке \"Хиты\"",
+            "default": false
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Товар в продаже (false - скрыт из каталога)",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "price"
+        ],
+        "title": "ProductCreate"
+      },
+      "ProductOut": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id",
+            "description": "ID категории",
+            "examples": [
+              1
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 2,
+            "title": "Name",
+            "description": "Название товара",
+            "examples": [
+              "Эспрессо"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Описание товара",
+            "default": "",
+            "examples": [
+              "Крепкий кофе из свежей обжарки"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Price",
+            "description": "Базовая цена, ₸",
+            "examples": [
+              600
+            ]
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "Путь к картинке",
+            "default": "",
+            "examples": [
+              "/static/img/1.jpg"
+            ]
+          },
+          "is_hit": {
+            "type": "boolean",
+            "title": "Is Hit",
+            "description": "Показывать в блоке \"Хиты\"",
+            "default": false
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Товар в продаже (false - скрыт из каталога)",
+            "default": true
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "ID товара",
+            "examples": [
+              5
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "price",
+          "id"
+        ],
+        "title": "ProductOut"
+      },
+      "ProductUpdate": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id",
+            "description": "ID категории"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Название товара"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Описание товара"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Базовая цена, ₸"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image",
+            "description": "Путь к картинке"
+          },
+          "is_hit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Hit",
+            "description": "Хит продаж"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active",
+            "description": "В продаже"
+          }
+        },
+        "type": "object",
+        "title": "ProductUpdate",
+        "examples": [
+          {
+            "is_hit": true,
+            "price": 650
+          }
+        ]
+      },
+      "UserLogin": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "description": "Email",
+            "examples": [
+              "admin@shop.kz"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "title": "Password",
+            "description": "Пароль",
+            "examples": [
+              "admin123"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "UserLogin"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "ID пользователя",
+            "examples": [
+              1
+            ]
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Email",
+            "examples": [
+              "admin@shop.kz"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Имя",
+            "examples": [
+              "Администратор"
+            ]
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin",
+            "description": "Есть права администратора"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "name",
+          "is_admin"
+        ],
+        "title": "UserOut"
+      },
+      "UserRegister": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "description": "Email, используется как логин",
+            "examples": [
+              "user@mail.kz"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Name",
+            "description": "Имя",
+            "examples": [
+              "Айгерим"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 6,
+            "title": "Password",
+            "description": "Пароль, от 6 символов",
+            "examples": [
+              "secret123"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "password"
+        ],
+        "title": "UserRegister"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Каталог",
+      "description": "Категории и товары. Доступно без авторизации."
+    },
+    {
+      "name": "Товары (админ)",
+      "description": "Создание, изменение и скрытие товаров. Только администратор."
+    },
+    {
+      "name": "Авторизация",
+      "description": "Регистрация, вход и текущий пользователь."
+    },
+    {
+      "name": "Корзина",
+      "description": "Корзина текущего пользователя. Цена позиции считается с учётом опций."
+    },
+    {
+      "name": "Заказы",
+      "description": "Оформление заказа из корзины, история заказов, смена статуса."
+    }
+  ]
+}

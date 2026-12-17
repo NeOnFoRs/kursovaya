@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · Чайная лавка{% endblock %}
+{% block content %}
+<div class="prod">
+  <div><img src="{{ product.image }}" alt=""></div>
+  <div class="panel">
+    <a href="/catalog?cat={{ product.category.slug }}" class="muted">← {{ product.category.name }}</a>
+    <h1 style="margin:8px 0">{{ product.name }}</h1>
+    <p class="muted">{{ product.description }}</p>
+    <form method="post" action="/cart/add" id="f">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      {% for g in groups %}
+      <div class="og">
+        <h4>{{ g.title }}</h4>
+        <div class="chips">
+          {% for label, price in g["items"] %}
+          {% set i = loop.index0 %}
+          {% if g.key == 'weight' %}{% set mult = weight_mult[i] %}{% else %}{% set mult = 1 %}{% endif %}
+          <input type="{{ 'radio' if g.type == 'radio' else 'checkbox' }}" name="{{ g.key }}" id="{{ g.key }}{{ i }}"
+                 value="{{ i }}" data-add="{{ price }}" data-mult="{{ mult }}" {% if g.type == 'radio' and i == 0 %}checked{% endif %}>
+          <label for="{{ g.key }}{{ i }}">{{ label }}<small>{% if price %}+{{ price }} ₸{% elif mult != 1 %}×{{ mult }}{% endif %}</small></label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <div class="row" style="margin-top:26px">
+        <div class="qty">Кол-во <input type="number" name="quantity" value="1" min="1" max="50"></div>
+        <div class="total" id="t"></div>
+      </div><br>
+      <button class="btn" style="width:100%">{{ "Добавить в корзину" if user else "Войти и добавить в корзину" }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById('f');
+const base = {{ product.price }};
+function update() {
+  let add = 0, mult = 1;
+  form.querySelectorAll('input:checked').forEach(e => { add += +e.dataset.add; mult *= +e.dataset.mult; });
+  const qty = Math.max(1, +form.quantity.value || 1);
+  document.getElementById('t').textContent = ((Math.round(base * mult) + add) * qty).toLocaleString('ru') + ' ₸';
+}
+form.addEventListener('input', update);
+update();
+</script>
+{% endblock %}

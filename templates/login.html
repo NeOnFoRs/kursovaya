@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ "Вход" if mode == "login" else "Регистрация" }} · Чайная лавка{% endblock %}
+{% block content %}
+<div class="panel auth">
+  {% if mode == "login" %}
+  <h2 style="margin-top:0">Вход</h2>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="text" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Пароль" required style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #e2d3c1;margin:6px 0 14px">
+    <button class="btn" style="width:100%">Войти</button>
+  </form>
+  <p class="muted">Нет аккаунта? <a href="/register" style="color:var(--brand)">Регистрация</a></p>
+  {% else %}
+  <h2 style="margin-top:0">Регистрация</h2>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form method="post" action="/register">
+    <input type="text" name="name" placeholder="Имя" required>
+    <input type="text" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Пароль (от 6 символов)" required style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #e2d3c1;margin:6px 0 14px">
+    <button class="btn" style="width:100%">Зарегистрироваться</button>
+  </form>
+  <p class="muted">Уже есть аккаунт? <a href="/login" style="color:var(--brand)">Войти</a></p>
+  {% endif %}
+</div>
+{% endblock %}

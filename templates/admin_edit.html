@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Товар · Админка{% endblock %}
+{% block content %}
+<div class="admin-nav">
+  <a class="btn sm" href="/admin">← Назад к товарам</a>
+</div>
+<div class="panel" style="max-width:640px">
+  <h2 style="margin-top:0">{{ "Изменение товара" if product else "Новый товар" }}</h2>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form method="post" action="/admin/product/{{ product.id if product else 0 }}">
+    <label class="f">Название</label>
+    <input type="text" name="name" value="{{ product.name if product else '' }}" required>
+    <label class="f">Категория</label>
+    <select name="category_id">
+      {% for c in categories %}
+      <option value="{{ c.id }}" {% if product and product.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <label class="f">Цена, ₸</label>
+    <input type="text" name="price" value="{{ product.price if product else '' }}" required>
+    <label class="f">Описание</label>
+    <textarea name="description" rows="3">{{ product.description if product else '' }}</textarea>
+    <label class="f">Путь к картинке</label>
+    <input type="text" name="image" value="{{ product.image if product else '/static/img/1.jpg' }}">
+    <div class="check"><input type="checkbox" name="is_hit" value="1" {% if product and product.is_hit %}checked{% endif %}> Хит продаж</div>
+    <div class="check"><input type="checkbox" name="is_active" value="1" {% if not product or product.is_active %}checked{% endif %}> В продаже</div><br>
+    <button class="btn">Сохранить</button>
+  </form>
+</div>
+{% endblock %}

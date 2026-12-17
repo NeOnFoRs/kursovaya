@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Заказ №{{ order.id }} · Чайная лавка{% endblock %}
+{% block content %}
+<div class="admin-nav">
+  <a class="btn sm" href="{{ '/admin/orders' if user.is_admin else '/account' }}">← Назад к заказам</a>
+</div>
+<div class="order-grid">
+  <div class="panel">
+    <h2 style="margin-top:0">Заказ №{{ order.id }} <span class="status">{{ order.status }}</span></h2>
+    <p class="muted">{{ order.created_at.strftime("%d.%m.%Y %H:%M") }}</p>
+    <table>
+      <tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>
+      {% for it in order.items %}
+      <tr>
+        <td><b>{{ it.product_name }}</b><span class="sub">{{ it.options or "без опций" }}</span></td>
+        <td>{{ it.unit_price | money }}</td>
+        <td>{{ it.quantity }}</td>
+        <td><b>{{ (it.unit_price * it.quantity) | money }}</b></td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div class="sum" style="max-width:360px;margin:20px 0 0 auto">
+      <div><span>Товары</span><span>{{ order.subtotal | money }}</span></div>
+      {% if order.discount %}<div class="green"><span>Скидка</span><span>-{{ order.discount | money }}</span></div>{% endif %}
+      <div><span>Доставка</span><span>{{ order.delivery_cost | money if order.delivery_cost else ("бесплатно" if order.delivery else "-") }}</span></div>
+      <div style="font-size:20px"><b>Итого</b><b>{{ order.total | money }}</b></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel" style="margin-bottom:20px">
+      <h3 style="margin-top:0">Получатель</h3>
+      <p><b>{{ order.customer_name }}</b><span class="sub">{{ order.phone }}</span>
+      {% if user.is_admin and order.user %}<span class="sub">Аккаунт: {{ order.user.email }}</span>{% endif %}</p>
+      <h3>{{ "Доставка" if order.delivery else "Самовывоз" }}</h3>
+      <p>{{ order.address if order.delivery else "г. Кокшетау, забрать в лавке" }}</p>
+      {% if order.comment %}<h3>Комментарий</h3><p>{{ order.comment }}</p>{% endif %}
+    </div>
+    {% if user.is_admin %}
+    <div class="panel">
+      <h3 style="margin-top:0">Статус</h3>
+      <form method="post" action="/admin/orders/{{ order.id }}">
+        <input type="hidden" name="back" value="/orders/{{ order.id }}">
+        <select name="status">
+          {% for s in statuses %}<option {% if s == order.status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+        <button class="btn sm dark">Сохранить статус</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
